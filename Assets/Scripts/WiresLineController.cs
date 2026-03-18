@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Coffee.UIExtensions;
 
 namespace Eduzo.Games.Wires
 {

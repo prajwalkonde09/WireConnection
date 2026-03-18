@@ -12,6 +12,7 @@ namespace Eduzo.Games.Wires.UI
         [Header("Panels")]
         public GameObject HomePanel;
         public GameObject CustomizePanel;
+        public GameObject bubbleFlow;
 
         [Header("Buttons")]
         public Button PracticeButton;
@@ -23,6 +24,7 @@ namespace Eduzo.Games.Wires.UI
         public TMP_Dropdown PairCountDropdown;
         public TMP_InputField[] LeftInputs;
         public TMP_InputField[] RightInputs;
+        public bool isItaTest = false;
 
         [Header("Question Navigation")]
         public Button PlusButton;
@@ -48,6 +50,12 @@ namespace Eduzo.Games.Wires.UI
             OnPairCountChanged(PairCountDropdown.value);
             UpdateButtons();
             ValidateForm();
+        }
+
+        public void ShowHomeFromGame()
+        {
+            HomePanel.SetActive(true);
+            CustomizePanel.SetActive(false);
         }
 
         public void OpenCustomize()
@@ -282,6 +290,7 @@ namespace Eduzo.Games.Wires.UI
         private IEnumerator LoadGameScene(bool isTestMode)
         {
             HomePanel.SetActive(false);
+            bubbleFlow.SetActive(false);
             AsyncOperation load = SceneManager.LoadSceneAsync("Wires_Game", LoadSceneMode.Additive);
 
             while (!load.isDone)

@@ -13,6 +13,7 @@ namespace Eduzo.Games.Wires
         public Image NodeImage;
         public Transform StartPoint;
         public TMP_Text NodeText;
+        public ParticleSystem MatchParticle;
 
         private WiresGameManager wiresGameManager;
 
@@ -38,6 +39,15 @@ namespace Eduzo.Games.Wires
         public void OnEndDrag(PointerEventData eventData)
         {
             wiresGameManager.EndConnection(eventData);
+        }
+
+        public void PlayMatchEffect()
+        {
+            if (MatchParticle != null)
+            {
+                MatchParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                MatchParticle.Play();
+            }
         }
     }
 }

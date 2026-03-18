@@ -2,10 +2,12 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
+using Eduzo.Games.Wires.UI;
 using Eduzo.Games.Wires.Data;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using UnityEngine.SceneManagement;
+using Microsoft.VisualBasic;
 
 namespace Eduzo.Games.Wires
 {
@@ -22,6 +24,7 @@ namespace Eduzo.Games.Wires
         public GameObject LiveParent;
         public GameObject WinPanel;
         public WiresWinPanelController WinPanelController;
+        public GameObject timerGameObject;
 
 
         [Header("Sprites")]
@@ -35,6 +38,9 @@ namespace Eduzo.Games.Wires
         public TMP_Text LivesText;
         public RectTransform LineParent;
 
+        [Header("FX")]
+        public ParticleSystem ConfettiFX;
+
         private int currentQuestionIndex;
         private List<WiresNode> spawnedNodes = new List<WiresNode>();
 
@@ -43,23 +49,34 @@ namespace Eduzo.Games.Wires
         private int lives = 3;
         private float timer = 60f;
 
-        private bool testMode;
+        public bool testMode;
         private bool isDragging;
         private Vector2 startPointLocal;
         private WiresLineController currentLine;
         private WiresNode startNode;
         private HashSet<int> matchedPairs = new HashSet<int>();
         private List<WiresLineController> spawnedLines = new List<WiresLineController>();
+        private WiresMenuController menu;
+        public bool CurrentModeIsTest { get; private set; }
+        public bool isRestarting = false;
+        public bool currentMode;
+        
+        
 
         private void Awake()
         {
             Instance = this;
+            
+            menu = FindObjectOfType<Eduzo.Games.Wires.UI.WiresMenuController>();
         }
 
         public void StartGame(bool isTestMode)
         {
+            isRestarting = false;
             WiresDatabaseManager.Load();
             testMode = isTestMode;
+            currentMode = isTestMode;
+            timerGameObject.SetActive(testMode);
             WinPanel.SetActive(false);
             currentQuestionIndex = 0;
             correctMatches = 0;
@@ -97,6 +114,14 @@ namespace Eduzo.Games.Wires
             if (timer <= 0)
             {
                 EndGame();
+            }
+        }
+
+        public void openHomePanelReturning()
+        {
+            if (menu != null)
+            {
+                menu.ShowHomeFromGame();
             }
         }
 
@@ -262,9 +287,12 @@ namespace Eduzo.Games.Wires
                 currentLine.UpdateLine(startPointLocal, endLocal);
 
                 matchedPairs.Add(startNode.PairId);
-
+                GameAudioManager.Instance.PlayCorrect();
                 startNode.GetComponent<Button>().interactable = false;
                 endNode.GetComponent<Button>().interactable = false;
+
+                startNode.PlayMatchEffect();
+                endNode.PlayMatchEffect();
 
                 if (LightIndicators != null && startNode.PairId - 1 < LightIndicators.Length)
                 {
@@ -277,16 +305,24 @@ namespace Eduzo.Games.Wires
 
                 if (correctMatches == WiresDatabaseManager.Database.Questions[currentQuestionIndex].PairCount)
                 {
+                    bool isLastQuestion = currentQuestionIndex >= WiresDatabaseManager.Database.Questions.Count - 1;
+
+                    if (isLastQuestion && ConfettiFX != null)
+                    {
+                        ConfettiFX.Play();
+                    }
+
                     StartCoroutine(NextQuestionDelay());
                 }
             }
             else
             {
+                GameAudioManager.Instance.PlayWrong();
                 Destroy(currentLine.gameObject);
                 currentLine = null;
 
                 wrongMatches++;
-
+                
                 if (testMode)
                 {
                     lives--;
@@ -326,8 +362,9 @@ namespace Eduzo.Games.Wires
             spawnedNodes.Clear();
         }
 
-        private void EndGame()
+        public void EndGame()
         {
+            GameAudioManager.Instance.PlayWin();
             ClearLines();
             ClearBoard();
             WinPanel.SetActive(true);
@@ -356,6 +393,38 @@ namespace Eduzo.Games.Wires
                 
                 WinPanelController.ShowResults(scorePercentage, isWin, starsEarned);
             }
+        }
+
+        public void RestartGame()
+        {
+            StopAllCoroutines();
+
+            WinPanel.SetActive(false);
+
+            currentQuestionIndex = 0;
+            correctMatches = 0;
+            wrongMatches = 0;
+
+            if (testMode)
+            {
+                lives = 3;
+                timer = 60f;
+                UpdateLifeSprites();
+                TimerText.gameObject.SetActive(true);
+
+                foreach (var lifeSprite in LifeSprites)
+                {
+                    if (lifeSprite != null)
+                        lifeSprite.gameObject.SetActive(true);
+                }
+            }
+
+            ClearLines();
+            ClearBoard();
+            matchedPairs.Clear();
+            ResetLightIndicators();
+
+            LoadQuestion();
         }
     }
 }

@@ -22,6 +22,7 @@ namespace Eduzo.Games.Wires
         [Header("Buttons")]
         public Button HomeButton;
         public Button ReplayButton;
+        public WiresGameManager gameManager;
         
         private void Start()
         {
@@ -51,14 +52,44 @@ namespace Eduzo.Games.Wires
         
         private void OnHomeClicked()
         {
-            // Unload the additive scene
-            SceneManager.UnloadSceneAsync("Wires_Game");
+            StartCoroutine(ReturnHomeRoutine());
+        }
+
+        private IEnumerator ReturnHomeRoutine()
+        {
+            if (gameManager != null)
+            {
+                gameManager.StopAllCoroutines();
+                gameManager.WinPanel.SetActive(false);
+            }
+
+            var menu = FindObjectOfType<Eduzo.Games.Wires.UI.WiresMenuController>();
+            if (menu != null)
+                menu.ShowHomeFromGame();
+
+            yield return null;
+            menu.bubbleFlow.SetActive(true);
+            AsyncOperation unload = SceneManager.UnloadSceneAsync("Wires_Game");
+
+            while (unload != null && !unload.isDone)
+                yield return null;
+
+            
         }
         
         private void OnReplayClicked()
         {
-            // Reload current scene
-            SceneManager.LoadScene("Wires_Game");
+            if (gameManager != null)
+                gameManager.RestartGame();
+        }
+
+        private IEnumerator ReloadGameRoutine()
+        {
+            gameManager.isRestarting = true;
+            gameManager.EndGame();
+                yield return new WaitForSeconds(0.5f); // small delay to ensure cleanup
+            if (gameManager != null)
+                gameManager.StartGame(gameManager.currentMode); // reuse mode
         }
 
         private void UpdateStars(int starsEarned)
